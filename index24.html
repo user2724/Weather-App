@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather App</title>
+    <link rel="stylesheet" href="styles24.css">
+  </head>
+  <body>
+
+<div class="top-container">
+
+<div class="header-container">
+  <h1 id="header">Weather App</h1>
+  <img id="header-img" src="file:///C:/Users/mattn/AppData/Local/Temp/eb254650-f908-4673-b02a-99010dd67a5a_amcharts_weather_icons_1.0.0.zip.a5a/animated/rainy-3.svg">
+</div>
+
+  <form class="form" id="location-form" method="POST">
+    <p class="total-label" id="city-label">
+        <!--<label for="city">City</label>-->
+        <input type="text" name="city" id="city-input" placeholder="Search a City"    required/>
+      </p>
+
+    <p class="total-label" id="country-label">
+      <!--<label for="country">Country/State</label>-->
+      <input type="text" name="country" id="country-input" placeholder="Search a Country or State"  required/>
+
+    </p>
+
+    <button type="submit" value="submit" id="location-submit">Search</button>
+  </form>
+
+</div>
+
+<div class="weather-data-container">
+
+<div class="outer-current-conditions-container">
+<h2 id="conditions-header">Current Conditions</h2>
+
+  <div class="inner-current-conditions-container">
+<button class="degree-button" id="farenheight-button">°F</button>
+  <button class="degree-button" id="celsius-button">°C</button>
+  </div>
+
+</div>
+
+<div class="outer-days-container">
+
+  <h2 id="days-header">10-day Forecast</h2>
+  
+  <div class="inner-days-container">
+
+  </div>
+
+</div>
+
+</div>
+
+    <script>
+
+/* Agenda for styling: 
+find background images for night conditions
+center days icons in the middle of the rectangle - done
+Adjust the font and font weight of the text in the days rectangles - done
+Maybe lenghten the gap between days items?
+
+*/
+
+      // API URL: https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services/timeline/london?key=34ZD3M5242XBGSYTZ8SA3GU27
+
+document.body.style.backgroundImage = "url(https://img.freepik.com/free-photo/artistic-blurry-colorful-wallpaper-background_58702-8151.jpg)"
+
+
+
+const pageContainer = document.querySelector('.page-container');
+//pageContainer.style.background = "url(https://img.freepik.com/free-photo/artistic-blurry-colorful-wallpaper-background_58702-8151.jpg)"
+
+const form = document.getElementById('location-form');
+
+
+//degreeButtons.style.display = "none";
+
+
+const farenheightButton = document.getElementById('farenheight-button')
+const celsiusButton = document.getElementById('celsius-button');
+
+farenheightButton.style.display = "none";
+celsiusButton.style.display = "none";
+
+const innerCurrentConditionsContainer = document.querySelector('.inner-current-conditions-container')
+const innerDaysContainer = document.querySelector('.inner-days-container')
+
+innerCurrentConditionsContainer.style.display = "none";
+
+const DOMweatherAddress = document.createElement('h3')
+const DOMweatherDescription = document.createElement('p');
+const DOMcurrentTemp = document.createElement('h2');
+DOMcurrentTemp.id = "current-temp";
+
+
+const DOMcurrentFeel = document.createElement('p');
+const DOMcurrentHumidity = document.createElement('p');
+const DOMcurrentDew = document.createElement('p');
+
+const sunnyIcon = document.createElement('img');
+sunnyIcon.src = "file:///C:/Users/mattn/AppData/Local/Temp/4e5df007-47fb-41a0-b8ed-9052f547cd0e_amcharts_weather_icons_1.0.0.zip.d0e/animated/day.svg"
+
+farenheightButton.style.backgroundColor = "rgb(116, 217, 247)"
+
+const conditionsHeader = document.querySelector('#conditions-header');
+const daysHeader = document.querySelector('#days-header');
+
+conditionsHeader.style.display = "none";
+daysHeader.style.display = "none";
+
+// All of the weather data that I am storing:
+
+weatherAddress = null;
+weatherDescription = null;
+currentTemp = null;
+currentFeel = null;
+currentHumidity = null;
+currentDew = null;
+
+daysArray = null;
+daysArrayFirst = null;
+
+
+dateTime = null;
+
+measurement = "farenheight";
+measurementDisplay = null;
+isclicked = null;
+
+function gatherData() {
+  cityValue = document.getElementById('city-input').value;
+countryValue = document.getElementById('country-input').value;
+chosenCity = cityValue;
+  chosenArea = countryValue
+  chosenLocation = chosenCity + "%20" + chosenArea
+
+}
+
+
+form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  
+  gatherData();
+  getWeatherData(); 
+  isclicked = true;
+
+})
+
+
+function checkDisplay() {
+if (DOMcurrentTemp.textContent == currentTemp + " °F") {
+  console.log("display is farenheight")
+} else if (DOMcurrentTemp.textContent == currentTemp + " °C") {
+console.log("display is celsius")
+} else {
+  console.log("test failed")
+}
+}
+
+
+
+farenheightButton.addEventListener('click', (event) => {
+
+
+if (measurement == "celsius") {
+  
+  currentTemp = convertToFarenheight(currentTemp);
+  currentFeel = convertToFarenheight(currentFeel);
+
+  DOMcurrentTemp.textContent = currentTemp + " °F"
+  DOMcurrentFeel.textContent = "Feels Like: " + currentFeel + " °F"
+
+  farenheightButton.style.backgroundColor = "rgb(116, 217, 247)";
+  celsiusButton.style.backgroundColor = "rgb(23, 60, 120)"
+  //console.log(convertTemp(currentTemp))
+}
+  
+measurement = "farenheight"
+
+
+})
+
+
+celsiusButton.addEventListener('click', () => {
+ 
+  if (measurement == "farenheight") {
+  currentTemp = convertToCelsius(currentTemp);
+  currentFeel = convertToCelsius(currentFeel);
+  
+  DOMcurrentTemp.textContent = currentTemp + " °C";
+  DOMcurrentFeel.textContent = "Feels Like: " + currentFeel + " °C";
+  celsiusButton.style.backgroundColor = "rgb(116, 217, 247)";
+  farenheightButton.style.backgroundColor = "rgb(23, 60, 120)";
+
+  }
+
+  measurement = "celsius"; 
+  
+
+})
+
+
+
+
+function convertToCelsius(temp) {
+  celsius = (temp - 32) * 0.5555555556;
+  roundedCelsius = +celsius.toFixed(1);
+return roundedCelsius }
+
+function convertToFarenheight(temp) {
+  farenheight = (temp * 1.8) + 32
+  roundedFarenheight = +farenheight.toFixed(1);
+  return roundedFarenheight;
+}
+
+  
+  /*if (measurement == "celsius") {
+   console.log("measurement: " + measurement);
+   return roundedCelsius;
+
+} else if (measurement == "farenheight") {
+  console.log("measurement: " + measurement);
+   return roundedFarenheight;
+}*/
+
+
+
+
+function renderDOMElements() {
+
+innerCurrentConditionsContainer.appendChild(DOMweatherAddress);
+DOMweatherAddress.textContent = weatherAddress;
+DOMweatherAddress.className = "weather-data";
+
+innerCurrentConditionsContainer.appendChild(DOMcurrentTemp);
+DOMcurrentTemp.textContent = currentTemp + " °F";
+DOMcurrentTemp.className = "weather-data";
+
+innerCurrentConditionsContainer.appendChild(DOMcurrentFeel);
+DOMcurrentFeel.textContent = "Feels Like: " + currentFeel + " °F";
+DOMcurrentFeel.className = "weather-data";
+
+innerCurrentConditionsContainer.appendChild(DOMcurrentHumidity);
+DOMcurrentHumidity.textContent = "Humidity: " + currentHumidity;
+DOMcurrentHumidity.className = "weather-data";
+
+innerCurrentConditionsContainer.appendChild(DOMcurrentDew);
+DOMcurrentDew.textContent = "Dew point: " + currentDew;
+DOMcurrentDew.className = "weather-data";
+
+innerCurrentConditionsContainer.appendChild(DOMweatherDescription);
+DOMweatherDescription.textContent = weatherDescription;
+DOMweatherDescription.className = "weather-data";
+
+farenheightButton.style.display = "block";
+celsiusButton.style.display = "block";
+
+innerCurrentConditionsContainer.style.display = "block";
+
+conditionsHeader.style.display = "block";
+daysHeader.style.display = "block";
+
+}
+
+function renderDaysInfo() {
+
+innerDaysContainer.innerHTML = "";
+
+console.log(currentIcon);
+
+
+//innerCurrentConditionsContainer.appendChild(sunnyIcon)
+// The code below is the logic to create an icon in the current conditions box, depending on what the current condition is. However, the icon DOM variables are not in the global scope, meaning I cannot access them in this if statement.
+if (currentIcon.icon == "clear-day") {
+  innerCurrentConditionsContainer.appendChild(sunnyIcon) 
+} else if (currentIcon.icon == "partly-cloudy-day") {
+  innerCurrentConditionsContainer.appendChild(partlyCloudyIcon)
+} else if (currentIcon.icon == "rain") {
+innerCurrentConditionsContainer.appendChild(rainIcon);
+} else if (currentIcon.icon == "cloudy") {
+ innerCurrentConditionsContainer.appendChild(cloudyIcon)
+}else {
+  
+}
+
+
+  daysArray.forEach(day => {
+
+
+    measurementDay = "farenheight";
+
+ const dayElement = document.createElement('div');
+ dayElement.className = "day-elements";
+ innerDaysContainer.appendChild(dayElement);
+
+
+ const DOMdatetime = document.createElement('p');
+ dayElement.appendChild(DOMdatetime);
+ DOMdatetime.textContent = day.datetime;
+ DOMdatetime.id = "date-time"
+
+
+ const DOMicon= document.createElement('h3');
+ const sunnyIcon = document.createElement('img');
+sunnyIcon.src = "file:///C:/Users/mattn/AppData/Local/Temp/4e5df007-47fb-41a0-b8ed-9052f547cd0e_amcharts_weather_icons_1.0.0.zip.d0e/animated/day.svg"
+ 
+const partlyCloudyIcon = document.createElement('img');
+partlyCloudyIcon.src ="file:///C:/Users/mattn/AppData/Local/Temp/d43a5bd2-6b27-41e5-9982-4ad4b3a2ab83_amcharts_weather_icons_1.0.0.zip.b83/animated/cloudy-day-3.svg"
+ 
+const rainIcon = document.createElement('img');
+rainIcon.src = "file:///C:/Users/mattn/AppData/Local/Temp/ebf800c9-2b3f-46a2-8967-9bddfd8ddb2b_amcharts_weather_icons_1.0.0.zip.b2b/animated/rainy-6.svg";
+
+const cloudyIcon = document.createElement('img');
+cloudyIcon.src = "file:///C:/Users/mattn/AppData/Local/Temp/ead6d4ed-6f6e-4531-aab1-dd84d01cb9f5_amcharts_weather_icons_1.0.0.zip.9f5/animated/cloudy.svg"
+
+
+
+if (day.icon == "clear-day") {
+  dayElement.appendChild(sunnyIcon) 
+
+} else if (day.icon == "partly-cloudy-day") {
+  dayElement.appendChild(partlyCloudyIcon)
+} else if (day.icon == "rain") {
+dayElement.appendChild(rainIcon);
+} else if (day.icon == "cloudy") {
+ dayElement.appendChild(cloudyIcon)
+}else {
+  dayElement.appendChild(DOMicon);
+  DOMicon.textContent = day.icon;
+}
+
+const farenheightContainer = document.createElement('div');
+dayElement.appendChild(farenheightContainer);
+farenheightContainer.className = "farenheight-container";
+
+const DOMtempmax = document.createElement('p');
+ farenheightContainer.appendChild(DOMtempmax);
+ DOMtempmax.textContent = day.tempmax + " °F"
+DOMtempmax.id = "temp-maxF";
+
+ const DOMtempmin = document.createElement('p');
+farenheightContainer.appendChild(DOMtempmin);
+ DOMtempmin.textContent = day.tempmin + " °F"
+ DOMtempmin.id = "temp-minF";
+
+const celsiusContainer = document.createElement('div');
+dayElement.appendChild(celsiusContainer);
+celsiusContainer.className = "celsius-container"
+
+ const DOMtempmaxC = document.createElement('p')
+ celsiusContainer.appendChild(DOMtempmaxC);
+DOMtempmaxC.textContent = convertToCelsius(day.tempmax) + " °C"
+DOMtempmaxC.id = "tempmaxC"
+
+ const DOMtempminC = document.createElement('p')
+ celsiusContainer.appendChild(DOMtempminC);
+ DOMtempminC.textContent = convertToCelsius(day.tempmin) + " °C"
+ DOMtempminC.id = "tempminC"
+
+
+
+celsiusButton.addEventListener('click', () => {
+  
+  //if (measurementDay == "farenheight") {
+  /*day.tempmax = convertToCelsius(day.tempmax);
+  day.tempmin = convertToCelsius(day.tempmin);
+
+  DOMtempmax.textContent = day.tempmax + " °C";
+  DOMtempmin.textContent = day.tempmin + " °C";
+ 
+  //}
+
+  /*if (DOMtempmax.textContent == convertToCelsius(day.tempmax) + " °C") {
+ measurementDay = "celsius"
+ console.log("FUN");
+  }*/
+
+
+})
+farenheightButton.addEventListener('click', () => {
+  //if (measurementDay == "celsius") {
+  /*day.tempmax = convertToFarenheight(day.tempmax);
+  day.tempmin = convertToFarenheight(day.tempmin);
+
+
+  DOMtempmax.textContent = day.tempmax + " °F";
+  DOMtempmin.textContent = day.tempmin + " °F";
+  //}
+
+  /*if (DOMtempmax.textContent == convertToFarenheight(day.tempmax) + " °F"){
+  measurementDay = "farenheight"; 
+  }
+  console.log(measurementDay);*/
+})
+
+
+    //console.log(day.datetime, day.tempmax, day.tempmin, day.icon)
+    
+  });
+}
+
+async function getWeatherData() {
+  const response = await fetch("https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services/timeline/" + chosenLocation + "?key=34ZD3M5242XBGSYTZ8SA3GU27");
+ response.json().then(function(response){
+  console.log(response)
+  weatherAddress = response.resolvedAddress;
+  currentTemp = response.currentConditions.temp;
+  currentFeel = response.currentConditions.feelslike;
+  weatherDescription = response.description;
+  currentHumidity = response.currentConditions.humidity;
+  currentDew = response.currentConditions.dew;
+  currentIcon = response.currentConditions.icon;
+
+  if (response.currentConditions.icon == "partly-cloudy-day") {
+    console.log("TEST")
+document.body.style.backgroundImage = "url(https://images2.minutemediacdn.com/image/upload/c_fill,w_720,ar_16:9,f_auto,q_auto,g_auto/shape/cover/sport/iStock-104472907-ec1d53a7c5724086414f13ae0dab8e1b.jpg)"
+} else if (response.currentConditions.icon == "rain") {
+  document.body.style.backgroundImage = "url(https://t3.ftcdn.net/jpg/01/39/17/32/240_F_139173254_O7JwEyFdKwCIbTFzN2UJb2qtMVpljHzy.jpg)"
+} else if (response.currentConditions.icon == "cloudy") {
+document.body.style.backgroundImage = "url(https://media.istockphoto.com/id/912014918/photo/blue-sky-with-cloud-background.jpg?s=612x612&w=0&k=20&c=BOrf4OSY6LFUIv4eAmMbmch28f-nCCUAlnGMdF9ichQ=)"
+} else document.body.style.backgroundImage = "url(https://img.freepik.com/free-photo/artistic-blurry-colorful-wallpaper-background_58702-8151.jpg)"
+
+
+
+/*fun = convertTemp(25);
+console.log(fun);
+console.log("Converted Temperature: " + convertTemp(currentTemp));*/
+  
+renderDOMElements();
+
+  console.log(response.days)
+  daysArrayFirst = response.days;
+  daysArray = daysArrayFirst.splice(0, 10);
+
+  console.log(daysArray)
+  
+renderDaysInfo();
+
+
+
+ }).catch(function(error){
+  console.error(error);
+ })
+
+
+}
+
+
+    </script>
+
+  </body>
